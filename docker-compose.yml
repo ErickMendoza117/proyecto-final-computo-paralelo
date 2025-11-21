@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # NODO 1: Región A (Master Access Point)
+  oracle_n1:
+    image: gvenzl/oracle-xe:21-faststart
+    container_name: oracle_n1
+    ports:
+      - "1521:1521"
+    environment:
+      - ORACLE_PASSWORD=oracle
+      - APP_USER=admin
+      - APP_USER_PASSWORD=admin
+    volumes:
+      - oracle_n1_data:/opt/oracle/oradata
+    networks:
+      - banco_net
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # NODO 2: Región B
+  oracle_n2:
+    image: gvenzl/oracle-xe:21-faststart
+    container_name: oracle_n2
+    ports:
+      - "1522:1521" # Mapeado a puerto host 1522 para evitar conflicto
+    environment:
+      - ORACLE_PASSWORD=oracle
+    volumes:
+      - oracle_n2_data:/opt/oracle/oradata
+    networks:
+      - banco_net
+
+  # NODO 3: Replicación (Solo lectura / Respaldo)
+  oracle_n3:
+    image: gvenzl/oracle-xe:21-faststart
+    container_name: oracle_n3
+    ports:
+      - "1523:1521" # Mapeado a puerto host 1523
+    environment:
+      - ORACLE_PASSWORD=oracle
+    volumes:
+      - oracle_n3_data:/opt/oracle/oradata
+    networks:
+      - banco_net
+
+networks:
+  banco_net:
+    driver: bridge
+
+volumes:
+  oracle_n1_data:
+  oracle_n2_data:
+  oracle_n3_data:
